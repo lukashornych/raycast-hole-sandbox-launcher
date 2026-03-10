@@ -10,113 +10,11 @@ import {
   getApplications,
 } from "@raycast/api";
 import { useState, useEffect, useCallback } from "react";
-import { runAppleScript } from "@raycast/utils";
-import { execFile as execFileCb } from "child_process";
-import { promisify } from "util";
 import { existsSync } from "fs";
-import { homedir } from "os";
-
-const execFileAsync = promisify(execFileCb);
-
-const STORAGE_KEY = "recentProjectPaths";
-const TERMINAL_STORAGE_KEY = "selectedTerminal";
-const MAX_RECENT_PATHS = 10;
-
-const AGENTS = [
-  { title: "Claude", value: "claude" },
-  { title: "Gemini", value: "gemini" },
-  { title: "Codex", value: "codex" },
-];
-
-const KNOWN_TERMINALS = [
-  { title: "Terminal", bundleId: "com.apple.Terminal", value: "terminal" },
-  { title: "iTerm2", bundleId: "com.googlecode.iterm2", value: "iterm2" },
-  { title: "Warp", bundleId: "dev.warp.Warp-Stable", value: "warp" },
-  { title: "Alacritty", bundleId: "org.alacritty", value: "alacritty" },
-  { title: "Kitty", bundleId: "net.kovidgoyal.kitty", value: "kitty" },
-  { title: "WezTerm", bundleId: "com.github.wez.wezterm", value: "wezterm" },
-  { title: "Ghostty", bundleId: "com.mitchellh.ghostty", value: "ghostty" },
-];
-
-function expandTilde(path: string): string {
-  if (path === "~" || path.startsWith("~/")) {
-    return homedir() + path.slice(1);
-  }
-  return path;
-}
-
-function escapeForShell(s: string): string {
-  return "'" + expandTilde(s).replace(/'/g, "'\\''") + "'";
-}
-
-function escapeForAppleScript(s: string): string {
-  return expandTilde(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-}
-
-async function launchInTerminal(terminalValue: string, command: string) {
-  const escapedCommand = escapeForAppleScript(command);
-  const shell = process.env.SHELL || "/bin/zsh";
-
-  switch (terminalValue) {
-    case "terminal":
-      await runAppleScript(`tell application "Terminal"
-        activate
-        do script "${escapedCommand}"
-      end tell`);
-      break;
-    case "iterm2":
-      await runAppleScript(`tell application "iTerm"
-        activate
-        set newWindow to (create window with default profile)
-        tell current session of newWindow
-          write text "${escapedCommand}"
-        end tell
-      end tell`);
-      break;
-    case "warp":
-      await runAppleScript(`tell application "Warp"
-        activate
-        do script "${escapedCommand}"
-      end tell`);
-      break;
-    case "alacritty":
-      await execFileAsync("open", ["-na", "Alacritty", "--args", "-e", shell, "-lic", command]);
-      break;
-    case "kitty":
-      await execFileAsync("open", ["-na", "kitty", "--args", shell, "-lic", command]);
-      break;
-    case "wezterm":
-      await execFileAsync("open", ["-na", "WezTerm", "--args", "start", "--", shell, "-lic", command]);
-      break;
-    case "ghostty":
-      await execFileAsync("open", ["-na", "Ghostty", "--args", "-e", shell, "-lic", command]);
-      break;
-  }
-}
-
-async function getRecentPaths(): Promise<string[]> {
-  const raw = await LocalStorage.getItem<string>(STORAGE_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
-async function addRecentPath(path: string): Promise<string[]> {
-  const paths = await getRecentPaths();
-  const updated = [path, ...paths.filter((p) => p !== path)].slice(0, MAX_RECENT_PATHS);
-  await LocalStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return updated;
-}
-
-async function removeRecentPath(path: string): Promise<string[]> {
-  const paths = await getRecentPaths();
-  const updated = paths.filter((p) => p !== path);
-  await LocalStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return updated;
-}
+import { AGENTS, KNOWN_TERMINALS, TERMINAL_STORAGE_KEY } from "./constants";
+import { expandTilde, escapeForShell } from "./utils";
+import { launchInTerminal } from "./terminal";
+import { getRecentPaths, addRecentPath, removeRecentPath } from "./storage";
 
 export default function Command() {
   const [agent, setAgent] = useState<string>("");
