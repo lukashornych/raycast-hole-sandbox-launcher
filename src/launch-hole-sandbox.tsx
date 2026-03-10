@@ -110,13 +110,9 @@ export default function Command() {
   function buildActions(path: string, isRecent = false) {
     return (
       <ActionPanel>
-        <Action
-          title={`Launch in ${currentTerminalTitle}`}
-          icon={Icon.Terminal}
-          onAction={() => launchSandbox(path)}
-        />
+        <Action title={`Launch in ${currentTerminalTitle}`} icon={Icon.Terminal} onAction={() => launchSandbox(path)} />
         {terminals.length > 1 && (
-          <ActionPanel.Submenu title="Open In..." icon={Icon.Window}>
+          <ActionPanel.Submenu title="Open in…" icon={Icon.Window}>
             {terminals.map((t) => (
               <Action key={t.value} title={t.title} onAction={() => launchSandbox(path, t.value)} />
             ))}
