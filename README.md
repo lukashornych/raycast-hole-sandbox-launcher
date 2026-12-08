@@ -1,5 +1,7 @@
 # Hole Sandbox Launcher
 
+> This extension is no longer maintained as it was surpassed by IDE plugins such as https://github.com/lukashornych/jetbrains-ide-hole-plugin. 
+
 A [Raycast](https://raycast.com) extension for quickly launching [Hole](https://github.com/lukashornych/hole) sandbox environments in your projects.
 
 ## Prerequisites
